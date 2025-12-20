@@ -25,6 +25,15 @@ public class Music {
         this.genre = genre;
     }
 
+    // 新增：用于创建新对象的构造函数 (不包含 ID，因为 ID 由数据库生成)
+    public Music(String title, String artist, String album, String year, String genre) {
+        this.title = title;
+        this.artist = artist;
+        this.album = album;
+        this.year = year;
+        this.genre = genre;
+    }
+
     // 只需要 title 和 artist 的构造 (最简录入)
     public Music(String title, String artist) {
         this.title = title;
