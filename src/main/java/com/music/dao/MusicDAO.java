@@ -40,12 +40,12 @@ public class MusicDAO {
     }
 
     /**
-     * 获取所有音乐列表
-     * @return 包含所有音乐的 List
+     * 获取所有音乐列表 (修改：按 ID 倒序排列，最新的在最前面)
      */
     public List<Music> getAllMusic() {
         List<Music> list = new ArrayList<>();
-        String sql = "SELECT * FROM music";
+        // 修改了 SQL：ORDER BY id DESC
+        String sql = "SELECT * FROM music ORDER BY id DESC";
 
         try (Connection conn = DBUtil.getConnection();
              Statement stmt = conn.createStatement();
@@ -59,6 +59,30 @@ public class MusicDAO {
             e.printStackTrace();
         }
         return list;
+    }
+
+    /**
+     * 新增功能：更新音乐信息
+     */
+    public boolean updateMusic(Music music) {
+        String sql = "UPDATE music SET title=?, artist=?, album=?, year=?, genre=? WHERE id=?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, music.getTitle());
+            pstmt.setString(2, music.getArtist());
+            pstmt.setString(3, music.getAlbum());
+            pstmt.setString(4, music.getYear());
+            pstmt.setString(5, music.getGenre());
+            pstmt.setInt(6, music.getId()); // 根据 ID 更新
+
+            return pstmt.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
     }
 
     /**

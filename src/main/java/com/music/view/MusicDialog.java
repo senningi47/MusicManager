@@ -6,12 +6,11 @@ import com.music.model.Music;
 import javax.swing.*;
 import java.awt.*;
 
-/**
- * 音乐信息编辑/添加对话框
- */
 public class MusicDialog extends JDialog {
     private final MusicDAO dao;
     private final MainFrame parent;
+    private final Music currentMusic; // 如果不为null，说明是编辑模式
+    private final boolean isEditMode;
 
     private JTextField titleField = new JTextField(20);
     private JTextField artistField = new JTextField(20);
@@ -19,79 +18,110 @@ public class MusicDialog extends JDialog {
     private JTextField yearField = new JTextField(20);
     private JComboBox<String> genreBox;
 
-    public MusicDialog(MainFrame parent, MusicDAO dao) {
-        super(parent, "添加音乐", true); // true 表示模态窗口(阻塞父窗口)
+    // 构造函数重载：需要传入 music 对象（如果是添加，传入 null）
+    public MusicDialog(MainFrame parent, MusicDAO dao, Music music) {
+        super(parent, music == null ? "添加新音乐" : "编辑音乐信息", true);
         this.parent = parent;
         this.dao = dao;
+        this.currentMusic = music;
+        this.isEditMode = (music != null);
 
         setupUI();
-        pack(); // 自动调整大小
-        setLocationRelativeTo(parent); // 居中显示
+        if (isEditMode) {
+            fillData(); // 回显数据
+        }
+        pack();
+        setLocationRelativeTo(parent);
     }
 
     private void setupUI() {
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(15, 15));
 
-        // 1. 表单区域 (使用网格布局)
-        JPanel formPanel = new JPanel(new GridLayout(5, 2, 5, 5));
-        formPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        // 美化面板 padding
+        JPanel contentPanel = new JPanel(new BorderLayout());
+        contentPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 10, 20));
+
+        // 表单
+        JPanel formPanel = new JPanel(new GridLayout(5, 2, 10, 15));
 
         formPanel.add(new JLabel("歌名 (Title)*:"));
         formPanel.add(titleField);
-
         formPanel.add(new JLabel("歌手 (Artist)*:"));
         formPanel.add(artistField);
-
         formPanel.add(new JLabel("专辑 (Album):"));
         formPanel.add(albumField);
-
         formPanel.add(new JLabel("年份 (Year):"));
         formPanel.add(yearField);
-
         formPanel.add(new JLabel("流派 (Genre):"));
-        String[] genres = {"Pop", "Rock", "Jazz", "Classical", "Electronic", "Other"};
+
+        String[] genres = {"Pop", "Rock", "Jazz", "Classical", "Electronic", "R&B", "Folk", "Other"};
         genreBox = new JComboBox<>(genres);
-        genreBox.setEditable(true); // 允许用户输入自定义流派
+        genreBox.setEditable(true);
         formPanel.add(genreBox);
 
-        add(formPanel, BorderLayout.CENTER);
+        contentPanel.add(formPanel, BorderLayout.CENTER);
+        add(contentPanel, BorderLayout.CENTER);
 
-        // 2. 按钮区域
-        JPanel buttonPanel = new JPanel();
-        JButton saveBtn = new JButton("保存");
+        // 按钮
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        buttonPanel.setBorder(BorderFactory.createEmptyBorder(0, 10, 10, 10));
+
+        JButton saveBtn = new JButton(isEditMode ? "保存修改" : "立即添加");
         JButton cancelBtn = new JButton("取消");
 
-        saveBtn.addActionListener(e -> saveMusic());
-        cancelBtn.addActionListener(e -> dispose()); // 关闭窗口
+        // 按钮加点颜色
+        saveBtn.putClientProperty("JButton.buttonType", "roundRect"); // FlatLaf 样式
+        saveBtn.setBackground(new Color(60, 140, 240));
+        saveBtn.setForeground(Color.WHITE);
 
-        buttonPanel.add(saveBtn);
+        saveBtn.addActionListener(e -> save());
+        cancelBtn.addActionListener(e -> dispose());
+
         buttonPanel.add(cancelBtn);
+        buttonPanel.add(saveBtn);
         add(buttonPanel, BorderLayout.SOUTH);
     }
 
-    private void saveMusic() {
+    private void fillData() {
+        titleField.setText(currentMusic.getTitle());
+        artistField.setText(currentMusic.getArtist());
+        albumField.setText(currentMusic.getAlbum());
+        yearField.setText(currentMusic.getYear());
+        genreBox.setSelectedItem(currentMusic.getGenre());
+    }
+
+    private void save() {
         String title = titleField.getText().trim();
         String artist = artistField.getText().trim();
         String album = albumField.getText().trim();
         String year = yearField.getText().trim();
         String genre = (String) genreBox.getSelectedItem();
 
-        // 简单校验
         if (title.isEmpty() || artist.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "歌名和歌手不能为空！", "错误", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "歌名和歌手不能为空！", "提示", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        // 创建对象
-        Music music = new Music(title, artist, album, year, genre);
-
-        // 保存到数据库
-        if (dao.addMusic(music)) {
-            JOptionPane.showMessageDialog(this, "保存成功！");
-            parent.refreshTable(); // 刷新父窗口表格
-            dispose(); // 关闭对话框
+        boolean success;
+        if (isEditMode) {
+            // 更新模式
+            currentMusic.setTitle(title);
+            currentMusic.setArtist(artist);
+            currentMusic.setAlbum(album);
+            currentMusic.setYear(year);
+            currentMusic.setGenre(genre);
+            success = dao.updateMusic(currentMusic);
         } else {
-            JOptionPane.showMessageDialog(this, "保存失败，请检查数据库。", "错误", JOptionPane.ERROR_MESSAGE);
+            // 添加模式
+            Music newMusic = new Music(title, artist, album, year, genre);
+            success = dao.addMusic(newMusic);
+        }
+
+        if (success) {
+            parent.refreshTable();
+            dispose();
+        } else {
+            JOptionPane.showMessageDialog(this, "操作失败，请重试。", "错误", JOptionPane.ERROR_MESSAGE);
         }
     }
 }

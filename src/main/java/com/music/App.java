@@ -1,29 +1,28 @@
 package com.music;
 
+import com.formdev.flatlaf.FlatLightLaf;
 import com.music.util.DBUtil;
-import com.music.view.MainFrame;
+import com.music.view.WelcomeFrame;
 
 import javax.swing.*;
 
-/**
- * 程序入口类
- */
 public class App {
     public static void main(String[] args) {
         // 1. 初始化数据库
         DBUtil.initializeDatabase();
 
-        // 2. 启动 GUI (在事件调度线程中运行，保证线程安全)
-        SwingUtilities.invokeLater(() -> {
-            // 设置系统原生外观风格 (可选，让界面稍微好看点)
-            try {
-                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+        // 2. 设置 UI 主题 (FlatLaf)
+        try {
+            FlatLightLaf.setup(); // 使用现代亮色主题
+            // 如果你喜欢暗色，可以用 FlatDarkLaf.setup();
+        } catch (Exception e) {
+            System.err.println("Theme setup failed.");
+        }
 
-            MainFrame frame = new MainFrame();
-            frame.setVisible(true);
+        // 3. 启动欢迎页
+        SwingUtilities.invokeLater(() -> {
+            WelcomeFrame welcome = new WelcomeFrame();
+            welcome.setVisible(true);
         });
     }
 }
