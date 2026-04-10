@@ -13,8 +13,8 @@ public class App {
 
         // 2. 设置 UI 主题 (FlatLaf)
         try {
-            FlatLightLaf.setup(); // 使用现代亮色主题
-            // 如果你喜欢暗色，可以用 FlatDarkLaf.setup();
+            FlatDarkLaf.setup(); // 使用现代亮色主题
+            // 如果你喜欢暗色，可以用 FlatLightLaf.setup();
         } catch (Exception e) {
             System.err.println("Theme setup failed.");
         }
@@ -26,3 +26,4 @@ public class App {
         });
     }
 }
+
